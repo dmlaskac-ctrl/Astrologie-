@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hvězdný kompas — Horoskop dle planet</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b33;
+      --card-2: #1a2444;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #f5b942;
+      --accent-2: #7c9cff;
+      --good: #34d399;
+      --mid: #fbbf24;
+      --warn: #f87171;
+      --border: rgba(255, 255, 255, 0.14);
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --card-2: #eef2ff;
+      --text: #111827;
+      --muted: #52607a;
+      --accent: #b45309;
+      --accent-2: #3b5bdb;
+      --good: #059669;
+      --mid: #d97706;
+      --warn: #dc2626;
+      --border: rgba(17, 24, 39, 0.14);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 11px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:hover { opacity: 0.92; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111827;
+      border: none;
+      width: 100%;
+      padding: 13px;
+      font-size: 1rem;
+    }
+
+    .btn-secondary {
+      background: var(--accent-2);
+      color: #ffffff;
+      border: none;
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--warn);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab.active {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .hidden { display: none !important; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:disabled { opacity: 0.55; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .checkbox-row input { width: auto; }
+
+    .profiles-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .profiles-bar select {
+      flex: 1 1 200px;
+      min-width: 180px;
+    }
+
+    .city-wrap {
+      position: relative;
+    }
+
+    .city-results {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 210px;
+      overflow-y: auto;
+      z-index: 30;
+      box-shadow: var(--shadow);
+    }
+
+    .city-option {
+      padding: 9px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .city-option:last-child { border-bottom: none; }
+    .city-option:hover { background: var(--card-2); }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--accent);
+    }
+
+    .score-bar {
+      height: 12px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+      border: 1px solid var(--border);
+    }
+
+    .score-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .map-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .map-controls button.active {
+      background: var(--accent);
+      color: #111827;
+      border-color: transparent;
+    }
+
+    .maps-container {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .maps-container.both {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 760px) {
+      .maps-container.both { grid-template-columns: 1fr; }
+    }
+
+    .wheel-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    svg {
+      max-width: 340px;
+      width: 100%;
+      height: auto;
+    }
+
+    .svg-clickable {
+      cursor: pointer;
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .info-btn {
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      background: rgba(124, 156, 255, 0.16);
+      color: var(--accent-2);
+      border: 1px solid rgba(124, 156, 255, 0.35);
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .b-good { background: rgba(52, 211, 153, 0.2); color: var(--good); }
+    .b-mid { background: rgba(251, 191, 36, 0.2); color: var(--mid); }
+    .b-warn { background: rgba(248, 113, 113, 0.2); color: var(--warn); }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .note {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Modální okno pro významy */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-box h3 {
+      margin-top: 0;
+      color: var(--accent);
+    }
+
+    @media print {
+      .no-print, .tabs, header button, .actions-row, .map-controls {
+        display: none !important;
+      }
+      body { background: #fff; color: #000; }
+      .card { box-shadow: none; border-color: #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>✨ Hvězdný kompas</h1>
+        <p class="subtitle">Horoskop a mapy postavení planet podle data, času a místa narození</p>
+      </div>
+      <button id="themeToggle" type="button" class="no-print">☀️ Světlý režim</button>
+    </header>
+
+    <div class="tabs no-print">
+      <button id="tabInput" class="tab active" type="button">1. Vstupní data</button>
+      <button id="tabOutput" class="tab" type="button">2. Váš výklad</button>
+    </div>
+
+    <!-- OBRAZOVKA 1: VSTUPNÍ DATA -->
+    <section id="screenInput" class="card">
+      <h2 style="margin-top:0;">1. Vstupní data a správa profilů</h2>
+
+      <div class="profiles-bar">
+        <label for="profileSelect" style="margin:0;">Uložené profily:</label>
+        <select id="profileSelect">
+          <option value="">— Nový / neuložený profil —</option>
+        </select>
+        <button id="loadProfileBtn" type="button">Načíst</button>
+        <button id="saveProfileBtn" type="button" class="btn-secondary">💾 Uložit profil</button>
+        <button id="deleteProfileBtn" type="button" class="btn-danger">🗑 Smazat</button>
+      </div>
+
+      <form id="horoscopeForm">
+        <div class="grid-2">
+          <div>
+            <label for="userName">Jméno / název profilu</label>
+            <input id="userName" type="text" placeholder="Např. Petr" />
+          </div>
+          <div>
+            <label for="focusTopic">Zaměření výkladu</label>
+            <select id="focusTopic">
+              <option value="vseobecny">Všeobecný přehled</option>
+              <option value="vztahy">Vztahy a komunikace</option>
+              <option value="prace">Práce a finance</option>
+              <option value="energie">Energie a odpočinek</option>
+            </select>
+          </div>
+          <div>
+            <label for="birthDate">Datum narození</label>
+            <input id="birthDate" type="date" required value="1990-05-15" />
+          </div>
+          <div>
+            <label for="birthTime">Čas narození</label>
+            <input id="birthTime" type="time" value="12:00" />
+            <div class="checkbox-row">
+              <input id="unknownTime" type="checkbox" />
+              <label for="unknownTime" style="margin:0; font-weight:400;">Neznám přesný čas (použít 12:00)</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label for="citySearch">Místo narození (všechna města a obce v ČR)</label>
+          <div class="city-wrap">
+            <input id="citySearch" type="text" placeholder="Začněte psát obec nebo město (např. Brno, Měnín, Praha…)" autocomplete="off" />
+            <div id="cityResults" class="city-results hidden"></div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;">
+            <button id="onlineCityBtn" type="button">🌐 Vyhledat jakoukoli obec v ČR online</button>
+            <span id="selectedCityLabel" class="note" style="margin:0;">Vybráno: Brno (49.195° s. š., 16.607° v. d.)</span>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="birthLat">Zeměpisná šířka (° s. š.)</label>
+              <input id="birthLat" type="number" step="0.0001" value="49.1951" required />
+            </div>
+            <div>
+              <label for="birthLon">Zeměpisná délka (° v. d.)</label>
+              <input id="birthLon" type="number" step="0.0001" value="16.6068" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <label for="targetDate">Datum pro výklad (tranzity)</label>
+            <input id="targetDate" type="date" required />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn-primary" type="submit">🔮 Vygenerovat osobní horoskop a mapy</button>
+          </div>
+        </div>
+        <p class="note">Všechny profily i nastavení vzhledu se ukládají pouze lokálně ve vašem prohlížeči (localStorage).</p>
+      </form>
+    </section>
+
+    <!-- OBRAZOVKA 2: VÝSTUP -->
+    <section id="screenOutput" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 id="resultHeading" style="margin:0;">Váš osobní výklad</h2>
+            <p id="resultSub" class="subtitle"></p>
+          </div>
+          <button id="backToForm" type="button" class="no-print">✏️ Upravit zadání</button>
+        </div>
+
+        <div class="grid-3" style="margin-top:14px;">
+          <div class="stat-box">
+            <div class="stat-label">Slunce (narození)</div>
+            <div id="natalSun" class="stat-value">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Měsíc (narození)</div>
+            <div id="natalMoon" class="stat-value">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Ascendent</div>
+            <div id="natalAsc" class="stat-value">—</div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <strong>Skóre harmonie dne: <span id="scoreText">—</span></strong>
+          <div class="score-bar">
+            <div id="scoreFill" class="score-fill" style="width:50%; background:var(--mid);"></div>
+          </div>
+          <p id="dailySummary" style="margin:6px 0 0;"></p>
+          <p id="moonPhaseText" class="note"></p>
+        </div>
+
+        <div class="actions-row no-print">
+          <button id="printBtn" type="button">🖨️ Tisk / PDF</button>
+          <button id="downloadTxtBtn" type="button">⬇️ Stáhnout souhrn (.txt)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Mapy postavení planet</h3>
+        <div class="map-controls no-print">
+          <button id="viewBothBtn" class="active" type="button">Obě mapy vedle sebe</button>
+          <button id="viewNatalBtn" type="button">Jen natální mapa</button>
+          <button id="viewTransitBtn" type="button">Jen tranzitní mapa</button>
+        </div>
+        <p class="note" style="margin-top:0;">Klikněte na symbol planety v grafu pro zobrazení jejího významu.</p>
+
+        <div id="mapsContainer" class="maps-container both">
+          <div id="natalCard" class="wheel-card">
+            <h4 style="margin:0 0 8px;">Natální mapa (narození)</h4>
+            <svg id="natalWheel" viewBox="0 0 340 340" aria-label="Natální mapa planet"></svg>
+            <p class="note">Planety v okamžiku narození + čáry aspektů</p>
+          </div>
+          <div id="transitCard" class="wheel-card">
+            <h4 style="margin:0 0 8px;">Tranzitní mapa (vybraný den)</h4>
+            <svg id="transitWheel" viewBox="0 0 340 340" aria-label="Tranzitní mapa planet"></svg>
+            <p class="note">Vnější modré: aktuální tranzity · Vnitřní zlaté: natální</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Aktivní tranzitní aspekty</h3>
+          <p class="note" style="margin-top:0;">Klikněte na <strong>ℹ️</strong> pro podrobný význam aspektu.</p>
+          <div id="aspectList" class="list"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Pozice všech 10 planet (tranzit)</h3>
+          <p class="note" style="margin-top:0;">Klikněte na <strong>ℹ️</strong> pro význam planety ve znamení.</p>
+          <div id="planetList" class="list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODÁLNÍ OKNO S VYSVĚTLENÍM -->
+  <div id="infoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="modalTitle">Význam</h3>
+      <p id="modalBody" style="margin:8px 0 16px;"></p>
+      <button id="closeModalBtn" type="button" class="btn-secondary" style="width:100%;">Zavřít</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ZODIAC = [
+        { name: "Beran", sym: "♈", desc: "průbojnost, nové začátky a odvaha jednat přímo." },
+        { name: "Býk", sym: "♉", desc: "stabilita, trpělivost, praktičnost a smysl pro hodnotu." },
+        { name: "Blíženci", sym: "♊", desc: "zvídavost, komunikace, rychlé myšlení a přizpůsobivost." },
+        { name: "Rak", sym: "♋", desc: "citlivost, intuice, péče o blízké a potřeba bezpečí." },
+        { name: "Lev", sym: "♌", desc: "tvořivost, sebevědomí, velkorysost a radost ze života." },
+        { name: "Panna", sym: "♍", desc: "smysl pro detail, řád, analýza a užitečnost." },
+        { name: "Váhy", sym: "♎", desc: "rovnováha, diplomacie, vztahy a smysl pro harmonii." },
+        { name: "Štír", sym: "♏", desc: "hloubka, odhodlání, transformace a silná vůle." },
+        { name: "Střelec", sym: "♐", desc: "svoboda, optimismus, rozhled a hledání smyslu." },
+        { name: "Kozoroh", sym: "♑", desc: "disciplína, odpovědnost, vytrvalost a dlouhodobé cíle." },
+        { name: "Vodnář", sym: "♒", desc: "originalita, nezávislost, inovace a nadhled." },
+        { name: "Ryby", sym: "♓", desc: "empatie, představivost, vnímavost a vnitřní klid." }
+      ];
+
+      const PLANETS = [
+        { key: "Sun", name: "Slunce", sym: "☉", l0: 280.460, rate: 0.9856474, desc: "Představuje jádro osobnosti, vitalitu, vědomou vůli a směr." },
+        { key: "Moon", name: "Měsíc", sym: "☽", l0: 218.316, rate: 13.176396, desc: "Ovlivňuje emoce, nálady, intuici, návyky a potřebu zázemí." },
+        { key: "Mercury", name: "Merkur", sym: "☿", l0: 252.251, rate: 4.09233445, desc: "Vládne myšlení, komunikaci, dohodám, učení a každodenní organizaci." },
+        { key: "Venus", name: "Venuše", sym: "♀", l0: 181.979, rate: 1.60213034, desc: "Ukazuje vztahy, náklonnost, hodnoty, krásu a přístup k radosti." },
+        { key: "Mars", name: "Mars", sym: "♂", l0: 355.433, rate: 0.52403295, desc: "Přináší energii, akci, odvahu, prosazení a fyzické tempo." },
+        { key: "Jupiter", name: "Jupiter", sym: "♃", l0: 34.351, rate: 0.08309121, desc: "Symbolizuje růst, příležitosti, naději, vzdělání a rozhled." },
+        { key: "Saturn", name: "Saturn", sym: "♄", l0: 50.077, rate: 0.03345965, desc: "Přináší řád, hranice, zodpovědnost, zkoušky a dlouhodobé výsledky." },
+        { key: "Uranus", name: "Uran", sym: "♅", l0: 314.055, rate: 0.01172834, desc: "Podporuje nečekané změny, svobodu, průlomy a nové nápady." },
+        { key: "Neptune", name: "Neptun", sym: "♆", l0: 304.348, rate: 0.00598103, desc: "Otevírá intuici, fantazii, soucit, ale může přinést i nejasnost." },
+        { key: "Pluto", name: "Pluto", sym: "♇", l0: 238.928, rate: 0.00396400, desc: "Znamená hlubokou proměnu, vnitřní sílu a uzavírání starých kapitol." }
+      ];
+
+      const ASPECT_DEFS = [
+        { name: "Konjunkce", angle: 0, orb: 8, score: 6, type: "mid", color: "#fbbf24", desc: "Spojení sil obou planet. Zesiluje téma — může být přínosné i intenzivní." },
+        { name: "Sextil", angle: 60, orb: 6, score: 10, type: "good", color: "#34d399", desc: "Příznivý, podpůrný úhel, který otevírá příležitosti a usnadňuje spolupráci." },
+        { name: "Kvadratura", angle: 90, orb: 7, score: -9, type: "warn", color: "#f87171", desc: "Napěťový aspekt. Vyžaduje vědomé řešení, klidnou hlavu a jasné hranice." },
+        { name: "Trigon", angle: 120, orb: 7, score: 12, type: "good", color: "#34d399", desc: "Velmi harmonický úhel. Energie proudí přirozeně a bez zbytečného odporu." },
+        { name: "Opozice", angle: 180, orb: 8, score: -8, type: "warn", color: "#f87171", desc: "Postavení naproti sobě. Učí hledat rovnováhu mezi dvěma protichůdnými potřebami." }
+      ];
+
+      const CZ_CITIES = [
+        { name: "Brno", lat: 49.1951, lon: 16.6068 },
+        { name: "Praha", lat: 50.0755, lon: 14.4378 },
+        { name: "Ostrava", lat: 49.8209, lon: 18.2625 },
+        { name: "Plzeň", lat: 49.7384, lon: 13.3736 },
+        { name: "Olomouc", lat: 49.5938, lon: 17.2509 },
+        { name: "Liberec", lat: 50.7663, lon: 15.0543 },
+        { name: "České Budějovice", lat: 48.9745, lon: 14.4743 },
+        { name: "Hradec Králové", lat: 50.2092, lon: 15.8328 },
+        { name: "Pardubice", lat: 50.0343, lon: 15.7812 },
+        { name: "Ústí nad Labem", lat: 50.6607, lon: 14.0323 },
+        { name: "Zlín", lat: 49.2266, lon: 17.6665 },
+        { name: "Havířov", lat: 49.7798, lon: 18.4369 },
+        { name: "Kladno", lat: 50.1473, lon: 14.1029 },
+        { name: "Most", lat: 50.5030, lon: 13.6362 },
+        { name: "Opava", lat: 49.9387, lon: 17.9026 },
+        { name: "Frýdek-Místek", lat: 49.6819, lon: 18.3673 },
+        { name: "Jihlava", lat: 49.3961, lon: 15.5912 },
+        { name: "Karviná", lat: 49.8540, lon: 18.5417 },
+        { name: "Teplice", lat: 50.6404, lon: 13.8245 },
+        { name: "Děčín", lat: 50.7821, lon: 14.2148 },
+        { name: "Karlovy Vary", lat: 50.2319, lon: 12.8712 },
+        { name: "Chomutov", lat: 50.4605, lon: 13.4178 },
+        { name: "Přerov", lat: 49.4554, lon: 17.4509 },
+        { name: "Jablonec nad Nisou", lat: 50.7243, lon: 15.1711 },
+        { name: "Mladá Boleslav", lat: 50.4113, lon: 14.9032 },
+        { name: "Prostějov", lat: 49.4719, lon: 17.1118 },
+        { name: "Třebíč", lat: 49.2149, lon: 15.8817 },
+        { name: "Znojmo", lat: 48.8555, lon: 16.0488 },
+        { name: "Břeclav", lat: 48.7590, lon: 16.8820 },
+        { name: "Mikulov", lat: 48.8056, lon: 16.6378 },
+        { name: "Hodonín", lat: 48.8489, lon: 17.1324 },
+        { name: "Vyškov", lat: 49.2775, lon: 16.9990 },
+        { name: "Blansko", lat: 49.3631, lon: 16.6431 },
+        { name: "Měnín", lat: 49.0837, lon: 16.6941 },
+        { name: "Šlapanice", lat: 49.1684, lon: 16.7277 },
+        { name: "Židlochovice", lat: 49.0354, lon: 16.6186 },
+        { name: "Hustopeče", lat: 48.9408, lon: 16.7376 },
+        { name: "Slavkov u Brna", lat: 49.1536, lon: 16.8765 },
+        { name: "Kuřim", lat: 49.2983, lon: 16.5306 },
+        { name: "Tišnov", lat: 49.3484, lon: 16.4254 },
+        { name: "Kroměříž", lat: 49.2979, lon: 17.3931 },
+        { name: "Uherské Hradiště", lat: 49.0697, lon: 17.4597 },
+        { name: "Tábor", lat: 49.4144, lon: 14.6578 },
+        { name: "Písek", lat: 49.3088, lon: 14.1475 },
+        { name: "Cheb", lat: 50.0796, lon: 12.3740 },
+        { name: "Kolín", lat: 50.0281, lon: 15.2006 },
+        { name: "Kutná Hora", lat: 49.9484, lon: 15.2682 },
+        { name: "Šumperk", lat: 49.9653, lon: 16.9706 },
+        { name: "Vsetín", lat: 49.3387, lon: 17.9962 },
+        { name: "Nový Jičín", lat: 49.5944, lon: 18.0103 },
+        { name: "Třinec", lat: 49.6776, lon: 18.6708 },
+        { name: "Krnov", lat: 50.0897, lon: 17.7039 },
+        { name: "Orlová", lat: 49.8453, lon: 18.4301 },
+        { name: "Český Těšín", lat: 49.7461, lon: 18.6261 },
+        { name: "Litvínov", lat: 50.6008, lon: 13.6114 },
+        { name: "Litoměřice", lat: 50.5335, lon: 14.1318 },
+        { name: "Trutnov", lat: 50.5610, lon: 15.9127 },
+        { name: "Náchod", lat: 50.4167, lon: 16.1629 },
+        { name: "Chrudim", lat: 49.9511, lon: 15.7956 },
+        { name: "Svitavy", lat: 49.7559, lon: 16.4683 },
+        { name: "Žďár nad Sázavou", lat: 49.5626, lon: 15.9392 },
+        { name: "Pelhřimov", lat: 49.4313, lon: 15.2234 },
+        { name: "Havlíčkův Brod", lat: 49.6078, lon: 15.5807 },
+        { name: "Příbram", lat: 49.6899, lon: 14.0104 },
+        { name: "Beroun", lat: 49.9638, lon: 14.0720 },
+        { name: "Benešov", lat: 49.7816, lon: 14.6870 },
+        { name: "Klatovy", lat: 49.3955, lon: 13.2951 },
+        { name: "Domažlice", lat: 49.4406, lon: 12.9298 },
+        { name: "Strakonice", lat: 49.2614, lon: 13.9024 },
+        { name: "Jindřichův Hradec", lat: 49.1440, lon: 15.0030 },
+        { name: "Český Krumlov", lat: 48.8127, lon: 14.3175 },
+        { name: "Česká Lípa", lat: 50.6855, lon: 14.5376 }
+      ];
+
+      const STORAGE_PROFILES = "hvezdnyKompasProfilesV2";
+      const STORAGE_LAST = "hvezdnyKompasLastV2";
+      const STORAGE_THEME = "hvezdnyKompasTheme";
+
+      let lastReportText = "";
+
+      const norm = (deg) => ((deg % 360) + 360) % 360;
+      const stripDiacritics = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+      function toJulianDaysSinceJ2000(dateStr, timeStr = "12:00") {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const [hh, mm] = (timeStr || "12:00").split(":").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d, hh - 1, mm));
+        return (dt.getTime() / 86400000) - 10957.5;
+      }
+
+      function getPlanetPositions(dateStr, timeStr = "12:00") {
+        const days = toJulianDaysSinceJ2000(dateStr, timeStr);
+        return PLANETS.map(p => {
+          const deg = norm(p.l0 + p.rate * days);
+          const signIndex = Math.floor(deg / 30);
+          return {
+            ...p,
+            deg,
+            signIndex,
+            sign: ZODIAC[signIndex],
+            signDeg: (deg % 30).toFixed(1)
+          };
+        });
+      }
+
+      function getAscendant(dateStr, timeStr, lonDeg) {
+        const sun = getPlanetPositions(dateStr, timeStr)[0].deg;
+        const [hh, mm] = (timeStr || "12:00").split(":").map(Number);
+        const localHour = hh + mm / 60 + (lonDeg - 15) / 15;
+        const ascDeg = norm(sun + (localHour - 6) * 15);
+        const signIndex = Math.floor(ascDeg / 30);
+        return { deg: ascDeg, sign: ZODIAC[signIndex], signDeg: (ascDeg % 30).toFixed(1) };
+      }
+
+      function angleDiff(a, b) {
+        const diff = Math.abs(norm(a - b));
+        return diff > 180 ? 360 - diff : diff;
+      }
+
+      function findTransitAspects(natalSun, natalMoon, transits) {
+        const targets = [
+          { label: "natální Slunce", deg: natalSun.deg },
+          { label: "natální Měsíc", deg: natalMoon.deg }
+        ];
+        const found = [];
+        transits.forEach(tr => {
+          targets.forEach(t => {
+            const d = angleDiff(tr.deg, t.deg);
+            for (const a of ASPECT_DEFS) {
+              if (Math.abs(d - a.angle) <= a.orb) {
+                found.push({
+                  planet: tr,
+                  targetLabel: t.label,
+                  aspect: a,
+                  orb: Math.abs(d - a.angle).toFixed(1)
+                });
+                break;
+              }
+            }
+          });
+        });
+        return found.slice(0, 10);
+      }
+
+      function findNatalLines(natalPlanets) {
+        const lines = [];
+        for (let i = 0; i < natalPlanets.length; i++) {
+          for (let j = i + 1; j < natalPlanets.length; j++) {
+            const d = angleDiff(natalPlanets[i].deg, natalPlanets[j].deg);
+            for (const a of ASPECT_DEFS) {
+              if (Math.abs(d - a.angle) <= 5.5) {
+                lines.push({ p1: natalPlanets[i], p2: natalPlanets[j], color: a.color });
+                break;
+              }
+            }
+          }
+        }
+        return lines.slice(0, 18);
+      }
+
+      function getMoonPhase(sunDeg, moonDeg) {
+        const phase = norm(moonDeg - sunDeg);
+        if (phase < 45) return "Novoluní (nové záměry)";
+        if (phase < 90) return "Dorůstající srpek (nabírání tempa)";
+        if (phase < 135) return "První čtvrť (čas pro rozhodnutí)";
+        if (phase < 180) return "Dorůstající měsíc (laďení detailů)";
+        if (phase < 225) return "Úplněk (vyvrcholení a jasno)";
+        if (phase < 270) return "Couvající měsíc (sdílení a úlevy)";
+        if (phase < 315) return "Poslední čtvrť (uzavírání a úklid)";
+        return "Ustupující srpek (odpočinek a regenerace)";
+      }
+
+      function openModal(title, body) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalBody").textContent = body;
+        document.getElementById("infoModal").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        document.getElementById("infoModal").classList.add("hidden");
+      }
+
+      function makeSvgEl(tag, attrs) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        return el;
+      }
+
+      function drawNatalWheel(natalPlanets, asc) {
+        const svg = document.getElementById("natalWheel");
+        svg.innerHTML = "";
+        const cx = 170, cy = 170, rOuter = 152, rMid = 122, rInner = 86;
+
+        svg.appendChild(makeSvgEl("circle", { cx, cy, r: rOuter, fill: "none", stroke: "rgba(154,167,199,0.4)", "stroke-width": 1.5 }));
+        svg.appendChild(makeSvgEl("circle", { cx, cy, r: rMid, fill: "none", stroke: "rgba(154,167,199,0.35)", "stroke-width": 1.5 }));
+        svg.appendChild(makeSvgEl("circle", { cx, cy, r: rInner, fill: "none", stroke: "rgba(154,167,199,0.22)", "stroke-width": 1 }));
+
+        ZODIAC.forEach((z, i) => {
+          const ang = (i * 30 - 90) * Math.PI / 180;
+          svg.appendChild(makeSvgEl("line", {
+            x1: cx + Math.cos(ang) * rMid, y1: cy + Math.sin(ang) * rMid,
+            x2: cx + Math.cos(ang) * rOuter, y2: cy + Math.sin(ang) * rOuter,
+            stroke: "rgba(154,167,199,0.25)", "stroke-width": 1
+          }));
+          const tAng = ((i * 30 + 15) - 90) * Math.PI / 180;
+          const t = makeSvgEl("text", {
+            x: cx + Math.cos(tAng) * ((rOuter + rMid) / 2),
+            y: cy + Math.sin(tAng) * ((rOuter + rMid) / 2) + 5,
+            "text-anchor": "middle", fill: "currentColor", "font-size": 14
+          });
+          t.textContent = z.sym;
+          svg.appendChild(t);
+        });
+
+        findNatalLines(natalPlanets).forEach(l => {
+          const a1 = (l.p1.deg - 90) * Math.PI / 180;
+          const a2 = (l.p2.deg - 90) * Math.PI / 180;
+          svg.appendChild(makeSvgEl("line", {
+            x1: cx + Math.cos(a1) * rInner, y1: cy + Math.sin(a1) * rInner,
+            x2: cx + Math.cos(a2) * rInner, y2: cy + Math.sin(a2) * rInner,
+            stroke: l.color, "stroke-opacity": 0.45, "stroke-width": 1.2
+          }));
+        });
+
+        natalPlanets.forEach(p => {
+          const ang = (p.deg - 90) * Math.PI / 180;
+          const px = cx + Math.cos(ang) * (rMid - 18);
+          const py = cy + Math.sin(ang) * (rMid - 18) + 4;
+          const t = makeSvgEl("text", {
+            x: px, y: py, "text-anchor": "middle", fill: "#f5b942",
+            "font-size": 13, "font-weight": "bold", class: "svg-clickable"
+          });
+          t.textContent = p.sym;
+          t.addEventListener("click", () => {
+            openModal(`${p.sym} ${p.name} v natální mapě (${p.sign.name})`,
+              `${p.desc}\n\nVe vašem narození stojí ${p.name} ve znamení ${p.sign.name} (${p.signDeg}°), které zdůrazňuje: ${p.sign.desc}`);
+          });
+          svg.appendChild(t);
+        });
+
+        const ascAng = (asc.deg - 90) * Math.PI / 180;
+        const ax = cx + Math.cos(ascAng) * (rOuter - 8);
+        const ay = cy + Math.sin(ascAng) * (rOuter - 8);
+        const ascLbl = makeSvgEl("text", {
+          x: ax, y: ay, "text-anchor": "middle", fill: "#34d399", "font-size": 10, "font-weight": "bold"
+        });
+        ascLbl.textContent = "ASC";
+        svg.appendChild(ascLbl);
+      }
+
+      function drawTransitWheel(transits, natalSun, natalMoon) {
+        const svg = document.getElementById("transitWheel");
+        svg.innerHTML = "";
+        const cx = 170, cy = 170, rOuter = 152, rMid = 122, rInner = 88;
+
+        svg.appendChild(makeSvgEl("circle", { cx, cy, r: rOuter, fill: "none", stroke: "rgba(154,167,199,0.4)", "stroke-width": 1.5 }));
+        svg.appendChild(makeSvgEl("circle", { cx, cy, r: rMid, fill: "none", stroke: "rgba(154,167,199,0.35)", "stroke-width": 1.5 }));
+        svg.appendChild(makeSvgEl("circle", { cx, cy, r: rInner, fill: "none", stroke: "rgba(154,167,199,0.22)", "stroke-width": 1 }));
+
+        ZODIAC.forEach((z, i) => {
+          const ang = (i * 30 - 90) * Math.PI / 180;
+          svg.appendChild(makeSvgEl("line", {
+            x1: cx + Math.cos(ang) * rMid, y1: cy + Math.sin(ang) * rMid,
+            x2: cx + Math.cos(ang) * rOuter, y2: cy + Math.sin(ang) * rOuter,
+            stroke: "rgba(154,167,199,0.25)", "stroke-width": 1
+          }));
+          const tAng = ((i * 30 + 15) - 90) * Math.PI / 180;
+          const t = makeSvgEl("text", {
+            x: cx + Math.cos(tAng) * ((rOuter + rMid) / 2),
+            y: cy + Math.sin(tAng) * ((rOuter + rMid) / 2) + 5,
+            "text-anchor": "middle", fill: "currentColor", "font-size": 14
+          });
+          t.textContent = z.sym;
+          svg.appendChild(t);
+        });
+
+        transits.forEach(p => {
+          const ang = (p.deg - 90) * Math.PI / 180;
+          const px = cx + Math.cos(ang) * (rMid - 17);
+          const py = cy + Math.sin(ang) * (rMid - 17) + 4;
+          const t = makeSvgEl("text", {
+            x: px, y: py, "text-anchor": "middle", fill: "#7c9cff",
+            "font-size": 13, "font-weight": "bold", class: "svg-clickable"
+          });
+          t.textContent = p.sym;
+          t.addEventListener("click", () => {
+            openModal(`${p.sym} ${p.name} — aktuální tranzit (${p.sign.name})`,
+              `${p.desc}\n\nVe zvolený den se nachází ve znamení ${p.sign.name} (${p.signDeg}°): ${p.sign.desc}`);
+          });
+          svg.appendChild(t);
+        });
+
+        [natalSun, natalMoon].forEach(n => {
+          const ang = (n.deg - 90) * Math.PI / 180;
+          const nx = cx + Math.cos(ang) * (rInner - 18);
+          const ny = cy + Math.sin(ang) * (rInner - 18) + 4;
+          svg.appendChild(makeSvgEl("circle", {
+            cx: nx, cy: ny - 4, r: 10, fill: "#f5b942", "fill-opacity": 0.2, stroke: "#f5b942"
+          }));
+          const t = makeSvgEl("text", {
+            x: nx, y: ny, "text-anchor": "middle", fill: "#f5b942",
+            "font-size": 12, "font-weight": "bold", class: "svg-clickable"
+          });
+          t.textContent = n.sym;
+          t.addEventListener("click", () => {
+            openModal(`Natální ${n.name} (${n.sign.name})`, `${n.desc}\n\nZnamení ${n.sign.name}: ${n.sign.desc}`);
+          });
+          svg.appendChild(t);
+        });
+      }
+
+      function buildSummary(name, topic, score, sunSign) {
+        const hello = name ? `${name}, ` : "";
+        const topicText = {
+          vseobecny: "celkový rytmus dne přeje vyváženým rozhodnutím a praktickému tempu.",
+          vztahy: "v rozhovorech i vztazích se vyplatí mluvit přímo, klidně a bez domněnek.",
+          prace: "u pracovních i finančních věcí dej přednost ověřeným krokům před spěchem.",
+          energie: "hlídej si rovnováhu mezi výkonem a regenerací, tělo si o tempo řekne samo."
+        }[topic];
+
+        if (score >= 70) return `${hello}dnešní tranzity jsou vůči tvému znamení (${sunSign.name}) velmi podpůrné — ${topicText}`;
+        if (score >= 45) return `${hello}dnešní den nabízí vyrovnanou energii pro ${sunSign.name} — ${topicText}`;
+        return `${hello}dnes počítej s drobným napětím v aspektech pro ${sunSign.name}, vyplatí se zpomalit — ${topicText}`;
+      }
+
+      function setTab(which) {
+        const isInput = which === "input";
+        document.getElementById("screenInput").classList.toggle("hidden", !isInput);
+        document.getElementById("screenOutput").classList.toggle("hidden", isInput);
+        document.getElementById("tabInput").classList.toggle("active", isInput);
+        document.getElementById("tabOutput").classList.toggle("active", !isInput);
+      }
+
+      function collectFormData() {
+        return {
+          userName: document.getElementById("userName").value.trim(),
+          focusTopic: document.getElementById("focusTopic").value,
+          birthDate: document.getElementById("birthDate").value || "1990-05-15",
+          birthTime: document.getElementById("birthTime").value || "12:00",
+          unknownTime: document.getElementById("unknownTime").checked,
+          cityName: document.getElementById("citySearch").value.trim() || "Brno",
+          birthLat: Number(document.getElementById("birthLat").value) || 49.1951,
+          birthLon: Number(document.getElementById("birthLon").value) || 16.6068,
+          targetDate: document.getElementById("targetDate").value || new Date().toISOString().split("T")[0]
+        };
+      }
+
+      function applyFormData(d) {
+        if (!d) return;
+        document.getElementById("userName").value = d.userName || "";
+        document.getElementById("focusTopic").value = d.focusTopic || "vseobecny";
+        document.getElementById("birthDate").value = d.birthDate || "1990-05-15";
+        document.getElementById("birthTime").value = d.birthTime || "12:00";
+        document.getElementById("unknownTime").checked = !!d.unknownTime;
+        document.getElementById("birthTime").disabled = !!d.unknownTime;
+        document.getElementById("citySearch").value = d.cityName || "Brno";
+        document.getElementById("birthLat").value = d.birthLat ?? 49.1951;
+        document.getElementById("birthLon").value = d.birthLon ?? 16.6068;
+        document.getElementById("targetDate").value = d.targetDate || new Date().toISOString().split("T")[0];
+        document.getElementById("selectedCityLabel").textContent =
+          `Vybráno: ${d.cityName || "Brno"} (${Number(d.birthLat).toFixed(3)}° s. š., ${Number(d.birthLon).toFixed(3)}° v. d.)`;
+      }
+
+      function getProfiles() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_PROFILES) || "[]"); }
+        catch { return []; }
+      }
+
+      function refreshProfilesSelect(selectedName = "") {
+        const sel = document.getElementById("profileSelect");
+        const profiles = getProfiles();
+        sel.innerHTML = `<option value="">— Nový / neuložený profil —</option>` +
+          profiles.map(p => `<option value="${p.userName}" ${p.userName === selectedName ? "selected" : ""}>${p.userName} (${p.birthDate})</option>`).join("");
+      }
+
+      function renderResult(data) {
+        const time = data.unknownTime ? "12:00" : (data.birthTime || "12:00");
+        const natal = getPlanetPositions(data.birthDate, time);
+        const natalSun = natal[0];
+        const natalMoon = natal[1];
+        const asc = getAscendant(data.birthDate, time, data.birthLon);
+        const transits = getPlanetPositions(data.targetDate, "12:00");
+        const aspects = findTransitAspects(natalSun, natalMoon, transits);
+
+        let score = 55;
+        aspects.forEach(a => score += a.aspect.score);
+        score = Math.max(15, Math.min(98, score));
+
+        document.getElementById("resultHeading").textContent = data.userName
+          ? `Výklad pro: ${data.userName}` : "Váš osobní výklad";
+        document.getElementById("resultSub").textContent =
+          `Narození: ${data.birthDate} (${data.unknownTime ? "čas neznámý" : time}), ${data.cityName} · Výklad pro: ${data.targetDate}`;
+
+        document.getElementById("natalSun").textContent = `${natalSun.sign.sym} ${natalSun.sign.name} (${natalSun.signDeg}°)`;
+        document.getElementById("natalMoon").textContent = `${natalMoon.sign.sym} ${natalMoon.sign.name} (${natalMoon.signDeg}°)`;
+        document.getElementById("natalAsc").textContent = `${asc.sign.sym} ${asc.sign.name} (${asc.signDeg}°)`;
+
+        const fill = document.getElementById("scoreFill");
+        fill.style.width = `${score}%`;
+        fill.style.background = score >= 70 ? "var(--good)" : score >= 45 ? "var(--mid)" : "var(--warn)";
+        document.getElementById("scoreText").textContent = `${score} %`;
+        const summary = buildSummary(data.userName, data.focusTopic, score, natalSun.sign);
+        document.getElementById("dailySummary").textContent = summary;
+        const phase = getMoonPhase(transits[0].deg, transits[1].deg);
+        document.getElementById("moonPhaseText").textContent = `Fáze Měsíce ve zvolený den: ${phase}`;
+
+        const aspectList = document.getElementById("aspectList");
+        aspectList.innerHTML = "";
+        if (!aspects.length) {
+          aspectList.innerHTML = `<div class="item"><span>Žádný přesný silný aspekt — klidnější den bez výrazných výkyvů.</span></div>`;
+        } else {
+          aspects.forEach(a => {
+            const row = document.createElement("div");
+            row.className = "item";
+            row.innerHTML = `
+              <div class="item-left">
+                <button type="button" class="info-btn" title="Význam aspektu">ℹ️</button>
+                <span><strong>${a.planet.sym} ${a.planet.name}</strong> — ${a.aspect.name} (${a.targetLabel})</span>
+              </div>
+              <span class="badge b-${a.aspect.type}">orb ${a.orb}°</span>
+            `;
+            row.querySelector(".info-btn").addEventListener("click", () => {
+              openModal(
+                `${a.planet.sym} ${a.planet.name} — ${a.aspect.name} (${a.targetLabel})`,
+                `${a.aspect.desc}\n\nPlaneta ${a.planet.name}: ${a.planet.desc}\nPřesnost (orb): ${a.orb}°. Čím menší číslo, tím silnější vliv.`
+              );
+            });
+            aspectList.appendChild(row);
+          });
+        }
+
+        const planetList = document.getElementById("planetList");
+        planetList.innerHTML = "";
+        transits.forEach(p => {
+          const row = document.createElement("div");
+          row.className = "item";
+          row.innerHTML = `
+            <div class="item-left">
+              <button type="button" class="info-btn" title="Význam planety">ℹ️</button>
+              <span><strong>${p.sym} ${p.name}</strong></span>
+            </div>
+            <span>${p.sign.sym} ${p.sign.name} (${p.signDeg}°)</span>
+          `;
+          row.querySelector(".info-btn").addEventListener("click", () => {
+            openModal(
+              `${p.sym} ${p.name} ve znamení ${p.sign.name} (${p.signDeg}°)`,
+              `${p.desc}\n\nZnamení ${p.sign.name} přináší kvality: ${p.sign.desc}`
+            );
+          });
+          planetList.appendChild(row);
+        });
+
+        drawNatalWheel(natal, asc);
+        drawTransitWheel(transits, natalSun, natalMoon);
+
+        lastReportText = [
+          `HVĚZDNÝ KOMPAS — OSOBNÍ HOROSKOP`,
+          `Profil: ${data.userName || "Bez jména"}`,
+          `Narození: ${data.birthDate} (${data.unknownTime ? "čas neznámý" : time}), ${data.cityName} [${data.birthLat}, ${data.birthLon}]`,
+          `Datum výkladu: ${data.targetDate}`,
+          ``,
+          `Slunce: ${natalSun.sign.name} (${natalSun.signDeg}°)`,
+          `Měsíc: ${natalMoon.sign.name} (${natalMoon.signDeg}°)`,
+          `Ascendent: ${asc.sign.name} (${asc.signDeg}°)`,
+          `Skóre harmonie dne: ${score} %`,
+          `Fáze Měsíce: ${phase}`,
+          ``,
+          `Shrnutí: ${summary}`,
+          ``,
+          `Pozice planet (tranzit):`,
+          ...transits.map(p => `- ${p.name}: ${p.sign.name} (${p.signDeg}°)`),
+          ``,
+          `Aktivní aspekty:`,
+          ...(aspects.length ? aspects.map(a => `- ${a.planet.name} ${a.aspect.name} (${a.targetLabel}), orb ${a.orb}°`) : ["- Bez silného přesného aspektu"])
+        ].join("\n");
+
+        setTab("output");
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const todayStr = new Date().toISOString().split("T")[0];
+        document.getElementById("targetDate").value = todayStr;
+
+        try {
+          const last = JSON.parse(localStorage.getItem(STORAGE_LAST) || "null");
+          if (last) applyFormData(last);
+        } catch {}
+        refreshProfilesSelect();
+
+        // Téma
+        const themeBtn = document.getElementById("themeToggle");
+        function applyTheme(t) {
+          document.documentElement.setAttribute("data-theme", t);
+          themeBtn.textContent = t === "dark" ? "☀️ Světlý režim" : "🌙 Tmavý režim";
+          localStorage.setItem(STORAGE_THEME, t);
+        }
+        applyTheme(localStorage.getItem(STORAGE_THEME) || "dark");
+        themeBtn.addEventListener("click", () => {
+          applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+        });
+
+        // Záložky
+        document.getElementById("tabInput").addEventListener("click", () => setTab("input"));
+        document.getElementById("tabOutput").addEventListener("click", () => renderResult(collectFormData()));
+        document.getElementById("backToForm").addEventListener("click", () => setTab("input"));
+
+        // Neznámý čas
+        document.getElementById("unknownTime").addEventListener("change", (e) => {
+          document.getElementById("birthTime").disabled = e.target.checked;
+        });
+
+        // Odeslání formuláře
+        document.getElementById("horoscopeForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const data = collectFormData();
+          localStorage.setItem(STORAGE_LAST, JSON.stringify(data));
+          renderResult(data);
+        });
+
+        // Profily
+        document.getElementById("saveProfileBtn").addEventListener("click", () => {
+          const data = collectFormData();
+          if (!data.userName) {
+            alert("Zadejte prosím jméno / název profilu pro uložení.");
+            document.getElementById("userName").focus();
+            return;
+          }
+          const profiles = getProfiles().filter(p => p.userName !== data.userName);
+          profiles.push(data);
+          localStorage.setItem(STORAGE_PROFILES, JSON.stringify(profiles));
+          refreshProfilesSelect(data.userName);
+          alert(`Profil „${data.userName}“ byl uložen.`);
+        });
+
+        document.getElementById("loadProfileBtn").addEventListener("click", () => {
+          const name = document.getElementById("profileSelect").value;
+          if (!name) return;
+          const found = getProfiles().find(p => p.userName === name);
+          if (found) applyFormData(found);
+        });
+
+        document.getElementById("deleteProfileBtn").addEventListener("click", () => {
+          const name = document.getElementById("profileSelect").value;
+          if (!name) return;
+          const profiles = getProfiles().filter(p => p.userName !== name);
+          localStorage.setItem(STORAGE_PROFILES, JSON.stringify(profiles));
+          refreshProfilesSelect();
+          alert(`Profil „${name}“ byl smazán.`);
+        });
+
+        // Vyhledávání obcí v ČR (offline + online)
+        const cityInput = document.getElementById("citySearch");
+        const cityResults = document.getElementById("cityResults");
+
+        function pickCity(c) {
+          cityInput.value = c.name;
+          document.getElementById("birthLat").value = Number(c.lat).toFixed(4);
+          document.getElementById("birthLon").value = Number(c.lon).toFixed(4);
+          document.getElementById("selectedCityLabel").textContent =
+            `Vybráno: ${c.name} (${Number(c.lat).toFixed(3)}° s. š., ${Number(c.lon).toFixed(3)}° v. d.)`;
+          cityResults.classList.add("hidden");
+        }
+
+        function showCityList(list) {
+          cityResults.innerHTML = "";
+          if (!list.length) {
+            cityResults.classList.add("hidden");
+            return;
+          }
+          list.slice(0, 12).forEach(c => {
+            const div = document.createElement("div");
+            div.className = "city-option";
+            div.textContent = `${c.name} (${Number(c.lat).toFixed(2)}°, ${Number(c.lon).toFixed(2)}°)`;
+            div.addEventListener("click", () => pickCity(c));
+            cityResults.appendChild(div);
+          });
+          cityResults.classList.remove("hidden");
+        }
+
+        cityInput.addEventListener("input", () => {
+          const q = stripDiacritics(cityInput.value);
+          if (!q) return cityResults.classList.add("hidden");
+          const filtered = CZ_CITIES.filter(c => stripDiacritics(c.name).includes(q));
+          showCityList(filtered);
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".city-wrap")) cityResults.classList.add("hidden");
+        });
+
+        document.getElementById("onlineCityBtn").addEventListener("click", async () => {
+          const q = cityInput.value.trim();
+          if (!q) {
+            alert("Napište nejdříve název města nebo obce.");
+            cityInput.focus();
+            return;
+          }
+          try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=cz&limit=8&q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            if (!data.length) {
+              alert("Obec se nepodařilo najít. Zkuste jiný název nebo zadejte souřadnice ručně.");
+              return;
+            }
+            showCityList(data.map(item => ({
+              name: item.display_name.split(",")[0] + (item.display_name.split(",")[1] ? "," + item.display_name.split(",")[1] : ""),
+              lat: Number(item.lat),
+              lon: Number(item.lon)
+            })));
+          } catch {
+            alert("Online vyhledávání momentálně není dostupné. Vyberte z vestavěného seznamu nebo zadejte souřadnice ručně.");
+          }
+        });
+
+        // Přepínač map
+        const mapsContainer = document.getElementById("mapsContainer");
+        const natalCard = document.getElementById("natalCard");
+        const transitCard = document.getElementById("transitCard");
+        const mapBtns = ["viewBothBtn", "viewNatalBtn", "viewTransitBtn"];
+
+        function setMapView(mode) {
+          mapBtns.forEach(id => document.getElementById(id).classList.remove("active"));
+          if (mode === "both") {
+            document.getElementById("viewBothBtn").classList.add("active");
+            mapsContainer.classList.add("both");
+            natalCard.classList.remove("hidden");
+            transitCard.classList.remove("hidden");
+          } else if (mode === "natal") {
+            document.getElementById("viewNatalBtn").classList.add("active");
+            mapsContainer.classList.remove("both");
+            natalCard.classList.remove("hidden");
+            transitCard.classList.add("hidden");
+          } else {
+            document.getElementById("viewTransitBtn").classList.add("active");
+            mapsContainer.classList.remove("both");
+            natalCard.classList.add("hidden");
+            transitCard.classList.remove("hidden");
+          }
+        }
+        document.getElementById("viewBothBtn").addEventListener("click", () => setMapView("both"));
+        document.getElementById("viewNatalBtn").addEventListener("click", () => setMapView("natal"));
+        document.getElementById("viewTransitBtn").addEventListener("click", () => setMapView("transit"));
+
+        // Export a tisk
+        document.getElementById("printBtn").addEventListener("click", () => window.print());
+        document.getElementById("downloadTxtBtn").addEventListener("click", () => {
+          const blob = new Blob([lastReportText || "Nejprve vygenerujte výklad."], { type: "text/plain;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "hvezdny-kompas-vyklad.txt";
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+
+        // Modální okno
+        document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+        document.getElementById("infoModal").addEventListener("click", (e) => {
+          if (e.target.id === "infoModal") closeModal();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
